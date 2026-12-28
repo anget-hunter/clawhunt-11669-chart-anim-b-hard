@@ -74,6 +74,7 @@ CONTRACT_FILES = [
 ]
 
 SKIP_DIRS = {".git", "__pycache__", ".idea", ".vscode", ".DS_Store"}
+CONTRACT_SET = set(CONTRACT_FILES) | {".gitattributes"}
 # 同题（11667）与同题型（11629/11622/11623/11624）的单按任务说明不打开，不参与跨单比对
 EXCLUDE_SIBLINGS = ("p11667-", "p11629-", "p11622-", "p11623-", "p11624-")
 SELF_TAG = "p11669"                      # 跨单比对时按单号认出自己，不按路径
@@ -803,31 +804,137 @@ def open_page(browser, url: str, vw: int, vh: int, clock: bool = True, scale: fl
 
 # --------------------------------------------------------------------------- 静态判据
 
-def walk_files(root: Path) -> list[Path]:
+def _stream_path(fd: int) -> str | None:
+    """stdout / stderr 被重定向到的文件路径。Windows 上 fstat 给不出 (st_dev, st_ino)，改用句柄反查；管道与控制台取不到。"""
+    if os.name != "nt":
+        try:
+            return os.path.normcase(os.readlink(f"/proc/self/fd/{fd}"))
+        except OSError:
+            return None
+    try:
+        import ctypes
+        import msvcrt
+        from ctypes import wintypes
+
+        handle = msvcrt.get_osfhandle(fd)
+        fn = ctypes.windll.kernel32.GetFinalPathNameByHandleW
+        fn.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+        fn.restype = wintypes.DWORD
+        buf = ctypes.create_unicode_buffer(32768)
+        n = fn(wintypes.HANDLE(handle), buf, len(buf), 0)
+        if not n or n >= len(buf):
+            return None
+        name = buf.value
+    except Exception:
+        return None
+    if name.startswith("\\\\?\\"):
+        name = name[4:]
+    if not os.path.isabs(name) or name.startswith("\\\\.\\"):     # 设备路径（管道、控制台）不是文件
+        return None
+    return os.path.normcase(os.path.normpath(name))
+
+
+def output_targets() -> tuple[set[tuple[int, int]], set[str]]:
+    """判定脚本自己的输出目标：stdout / stderr 被重定向到的文件，用 (st_dev, st_ino) 与路径两种方式识别。"""
+    ids: set[tuple[int, int]] = set()
+    paths: set[str] = set()
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            fd = stream.fileno()
+        except (OSError, ValueError, AttributeError):
+            continue
+        try:
+            st = os.fstat(fd)
+            if st.st_ino:
+                ids.add((st.st_dev, st.st_ino))
+        except OSError:
+            pass
+        path = _stream_path(fd)
+        if path:
+            paths.add(path)
+    return ids, paths
+
+
+HEADER = "== 11669 判定 =="
+
+
+def looks_like_output(p: Path) -> bool:
+    """文件的首个非空行是不是判定脚本的表头（按 UTF-8、UTF-16、GBK 依次试读）。"""
+    try:
+        raw = p.read_bytes()[:512]
+    except OSError:
+        return False
+    for enc in ("utf-8", "utf-16", "gbk"):
+        try:
+            text = raw.decode(enc, errors="ignore")
+        except (LookupError, UnicodeDecodeError):
+            continue
+        first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
+        if first == HEADER:
+            return True
+    return False
+
+
+def ignored_output(p: Path, targets: tuple[set[tuple[int, int]], set[str]]) -> str:
+    """这个文件是不是判定脚本自己的输出文件？返回 ''（不是）、'句柄'（stdout/stderr 直指它）、
+    '占用'（被重定向它的 shell 持有）或 '内容'（首个非空行是判定表头）。"""
+    ids, paths = targets
+    if paths:
+        try:
+            if os.path.normcase(str(p.resolve())) in paths:
+                return "句柄"
+        except OSError:
+            pass
+    if ids:
+        try:
+            st = p.stat()
+        except OSError:
+            return ""
+        if (st.st_dev, st.st_ino) in ids:
+            return "句柄"
+    # 有的 shell（如 PowerShell）把输出经管道收走、再由自己写进目标文件：子进程拿不到目标文件的句柄，
+    # 但目标文件正被那个 shell 打开着写，别的进程打不开它。
+    try:
+        if not os.access(p, os.W_OK):
+            return ""                       # 只读属性或没有写权限：不是被占用
+        fd = os.open(p, os.O_RDWR)
+    except PermissionError:
+        return "占用"
+    except OSError:
+        return ""
+    os.close(fd)
+    return "内容" if looks_like_output(p) else ""
+
+
+def walk_files(root: Path, ignore: tuple[set[tuple[int, int]], set[str]] | None = None) -> list[Path]:
     out = []
     for p in sorted(root.rglob("*")):
         if any(part in SKIP_DIRS for part in p.relative_to(root).parts):
             continue
-        if p.is_file():
-            out.append(p)
+        if not p.is_file():
+            continue
+        # 合同清单里的文件永不忽略；清单外的文件若正是判定脚本自己的输出文件，不算仓库里的多余文件
+        if ignore and p.relative_to(REPO_DIR).as_posix() not in CONTRACT_SET and ignored_output(p, ignore):
+            continue
+        out.append(p)
     return out
 
 
-def check_a1(data: Data) -> Result:
+def check_a1(data: Data, ignore: tuple[set[tuple[int, int]], set[str]]) -> Result:
     r = Result("A1", "目录与文件清单")
-    actual = [p.relative_to(TASK_DIR).as_posix() for p in walk_files(TASK_DIR)]
+    actual = [p.relative_to(TASK_DIR).as_posix() for p in walk_files(TASK_DIR, ignore)]
     missing = [f for f in CONTRACT_FILES if f not in actual]
     extra = [f for f in actual if f not in CONTRACT_FILES]
     r.need(not missing, f"缺文件：{missing}")
     r.need(not extra, f"清单外多出文件：{extra}")
-    root_extra = sorted(p.name for p in REPO_DIR.iterdir() if p.is_file() and p.name != ".gitattributes")
+    root_extra = sorted(p.name for p in REPO_DIR.iterdir() if p.is_file() and p.name != ".gitattributes" and not ignored_output(p, ignore))
     r.need(not root_extra, f"仓库根目录多出文件：{root_extra}")
     parts = [d for d in ("01-brief", "02-inputs", "03-reference", "04-rubric") if (TASK_DIR / d).is_dir()]
     r.need(len(parts) == 4, f"四部分目录不全：{parts}")
     ga = REPO_DIR / ".gitattributes"
     r.need(ga.is_file() and "* text=auto eol=lf" in ga.read_text(encoding="utf-8"), "仓库根目录缺 .gitattributes（* text=auto eol=lf）")
     bad = []
-    files = walk_files(REPO_DIR)
+    files = walk_files(REPO_DIR, ignore)
     for p in files:
         raw = p.read_bytes()
         if raw.startswith(b"\xef\xbb\xbf") or b"\r" in raw:
@@ -839,6 +946,12 @@ def check_a1(data: Data) -> Result:
                 bad.append(p.relative_to(REPO_DIR).as_posix())
     r.need(not bad, f"不是 UTF-8 无 BOM / LF 的文件：{bad}")
     r.add(f"task/ 下 {len(actual)} 个文件，清单 {len(CONTRACT_FILES)} 个；四部分 {len(parts)}/4；文本规范检查 {len(files)} 个文件")
+    ignored = [(p.relative_to(REPO_DIR).as_posix(), why) for p in walk_files(REPO_DIR)
+               if p.relative_to(REPO_DIR).as_posix() not in CONTRACT_SET and (why := ignored_output(p, ignore))]
+    if ignored:
+        ways = sorted({why for _, why in ignored})
+        tail = "" if ways == ["句柄"] else "（" + "、".join({"占用": "shell 占用", "内容": "表头内容"}[w] for w in ways if w != "句柄") + "）"
+        r.add("已忽略判定输出文件 " + "、".join(n for n, _ in ignored) + tail)
     return r
 
 
@@ -869,10 +982,10 @@ def check_a3(data: Data) -> Result:
     return r
 
 
-def check_a4(data: Data) -> Result:
+def check_a4(data: Data, ignore: tuple[set[tuple[int, int]], set[str]]) -> Result:
     r = Result("A4", "来源登记与数据可重现")
     text = LICENSES.read_text(encoding="utf-8")
-    files = [p.relative_to(TASK_DIR).as_posix() for d in ("02-inputs", "03-reference") for p in walk_files(TASK_DIR / d)]
+    files = [p.relative_to(TASK_DIR).as_posix() for d in ("02-inputs", "03-reference") for p in walk_files(TASK_DIR / d, ignore)]
     missing = [f for f in files if f"`{f}`" not in text]
     r.need(not missing, f"未登记来源的文件：{missing}")
     for phrase in ("tools/gen_data.py", "自写", "系统自带", "训练", "评测", "改写"):
@@ -1970,18 +2083,22 @@ def main(argv: list[str] | None = None) -> int:
         except Exception:
             pass
     register()
-    print("== 11669 判定 ==")
+    print(HEADER)
+    print(HEADER, file=sys.stderr)      # stderr 也打一行表头：`2>` 的文件凭这一行被认出来
+    sys.stdout.flush()
+    sys.stderr.flush()
     results: dict[str, Result] = {}
     try:
         data = Data()
         spec = parse_spec()
         if "tick_ms" in spec:           # 播放节奏以需求原文为准
             globals()["TICK_MS"] = spec["tick_ms"]
-        results["A1"] = check_a1(data)
+        ignore = output_targets()        # 判定脚本自己的输出文件不计入仓库清单
+        results["A1"] = check_a1(data, ignore)
         results["A3"] = check_a3(data)
         if not results["A3"].ok:
             raise SystemExit(emit(results, fatal="需求条目或 rubric 少一条，中止"))
-        results["A4"] = check_a4(data)
+        results["A4"] = check_a4(data, ignore)
         results["A5"] = check_a5(data, args.siblings)
         if args.shots is not None:
             args.shots.mkdir(parents=True, exist_ok=True)

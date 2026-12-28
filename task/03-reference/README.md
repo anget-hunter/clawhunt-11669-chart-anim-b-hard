@@ -34,6 +34,8 @@
 
 （在 `task/` 目录里执行时写成 `python 04-rubric/check.py`。）需要 Python 3 和 Playwright（`pip install playwright` 后 `playwright install chromium`）。全部判据通过时退出码为 0，有判据不通过时退出码为 1，缺 Playwright 或页面打不开时退出码为 2 并打印 SKIP。
 
+输出可以重定向到仓库根目录（例如 `python task/04-rubric/check.py > out.txt`），判定脚本会忽略自己的输出文件；但不要把别的文件放进仓库。
+
 ## 说明
 
 - 图形全部是 SVG 节点，没有 canvas、位图和视频。
