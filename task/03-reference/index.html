@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>青苇洲市共享单车月度骑行量 · 数据图表动画</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <div class="masthead__title">
+      <h1 id="page-title">青苇洲市共享单车月度骑行量</h1>
+      <p id="page-sub">2024-01 至 2025-12 · 四个区域 · 合成数据</p>
+    </div>
+    <div class="readout" role="group" aria-label="读数条">
+      <div class="readout__cell"><span class="readout__label">月份</span><span class="readout__value" id="rd-month">2024-01</span></div>
+      <div class="readout__cell"><span class="readout__label">范围</span><span class="readout__value" id="rd-scope">全部区域</span></div>
+      <div class="readout__cell"><span class="readout__label">总量</span><span class="readout__value"><span id="rd-total">0</span><span class="readout__unit">次</span></span></div>
+      <div class="readout__cell"><span class="readout__label">同比</span><span class="readout__value" id="rd-yoy">无数据</span></div>
+    </div>
+  </header>
+
+  <section class="controls" aria-label="时间线控件">
+    <button type="button" class="btn-primary" id="btn-play">播放</button>
+    <div class="progress" id="progress-wrap">
+      <div class="progress__track"><div class="progress__fill" id="progress-fill"></div></div>
+      <input type="range" id="progress" min="1" max="24" step="1" value="1" aria-label="播放进度（月）">
+    </div>
+    <div class="speed" role="radiogroup" aria-label="速度档" id="speed">
+      <button type="button" role="radio" aria-checked="true" data-speed="1">1×</button>
+      <button type="button" role="radio" aria-checked="false" data-speed="2">2×</button>
+      <button type="button" role="radio" aria-checked="false" data-speed="4">4×</button>
+    </div>
+    <label class="district"><span class="district__label">区域</span>
+      <span class="district__select">
+        <select id="district" aria-label="区域">
+          <option value="all">全部区域</option>
+          <option value="城东">城东</option>
+          <option value="河西">河西</option>
+          <option value="大学城">大学城</option>
+          <option value="老港区">老港区</option>
+        </select>
+      </span>
+    </label>
+  </section>
+
+  <section class="charts">
+    <figure class="panel" id="panel-race">
+      <figcaption><h2>区域竞速</h2><span id="race-note">按当月骑行量排名</span></figcaption>
+      <div class="chart" id="race"></div>
+    </figure>
+    <figure class="panel" id="panel-line">
+      <figcaption><h2>月度走势</h2><span id="line-note">全部区域合计</span></figcaption>
+      <div class="chart" id="line"></div>
+    </figure>
+  </section>
+</main>
+<script src="src/rides.js"></script>
+<script src="src/line.js"></script>
+<script src="src/race.js"></script>
+<script src="src/timeline.js"></script>
+</body>
+</html>

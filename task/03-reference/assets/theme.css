@@ -1,0 +1,535 @@
+/* 青苇洲市共享单车月度骑行量 · 版式规范的全部取值都在 :root 里 */
+:root {
+  /* 色板：暖沙底 + 墨色 + 一个强调色 */
+  --paper: #F5EDE0;
+  --card: #FFFBF4;
+  --lane: #F1E7D6;
+  --track: #E2D5BF;
+  --ink: #26211C;
+  --ink-2: #6B5F52;
+  --rule: #D9CBB5;
+  --grid: #E9DFCE;
+  --accent: #C2410C;
+  --ghost: rgba(38, 33, 28, 0.16);
+  --area: rgba(38, 33, 28, 0.06);
+  --accent-area: rgba(194, 65, 12, 0.10);
+  --bleed: rgba(38, 33, 28, 0.07);
+  --tip-shadow: rgba(38, 33, 28, 0.14);
+
+  /* 字号层级与行高（px） */
+  --fs-title: 24px;
+  --lh-title: 30px;
+  --fs-section: 16px;
+  --lh-section: 22px;
+  --fs-body: 14px;
+  --lh-body: 21px;
+  --fs-aux: 12px;
+  --lh-aux: 17px;
+
+  /* 间距与圆角 */
+  --pad-x: 24px;
+  --pad-y: 20px;
+  --gap: 14px;
+  --col-gap: 16px;
+  --r-card: 10px;
+  --r-ctl: 8px;
+  --r-bar: 3px;
+
+  /* 缓动：入场与状态过渡一律用它，不用 linear */
+  --ease: cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  height: max(100vh, 640px);
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: var(--pad-y) var(--pad-x);
+  display: grid;
+  grid-template-rows: 52px 44px 1fr;
+  gap: var(--gap);
+}
+
+/* ---- 标题与读数条 ---- */
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 52px;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 700;
+}
+
+.masthead p {
+  margin: 4px 0 0;
+  font-size: var(--fs-aux);
+  line-height: var(--lh-aux);
+  color: var(--ink-2);
+}
+
+.readout {
+  display: flex;
+  margin: 0;
+}
+
+.readout__cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 118px;
+  padding: 0 20px;
+  border-left: 1px solid var(--rule);
+}
+
+.readout__cell:first-child { border-left: 0; }
+
+.readout__label {
+  font-size: var(--fs-aux);
+  line-height: var(--lh-aux);
+  color: var(--ink-2);
+}
+
+.readout__value {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.readout__unit {
+  margin-left: 6px;
+  font-size: var(--fs-aux);
+  line-height: var(--lh-aux);
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* ---- 时间线控件 ---- */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+}
+
+.btn-primary {
+  flex: none;
+  width: 84px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--accent);
+  color: var(--card);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.progress {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 160px;
+  height: 44px;
+}
+
+.progress__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 19px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.progress__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: calc(9px + (100% - 18px) * var(--p, 0));
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.progress input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.progress input::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+}
+
+.progress input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.progress input::-moz-range-track {
+  height: 6px;
+  background: transparent;
+}
+
+.progress input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.speed {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.speed button {
+  width: 42px;
+  height: 36px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.speed button[aria-checked="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--card);
+}
+
+.district {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.district__label {
+  font-size: var(--fs-aux);
+  line-height: var(--lh-aux);
+  color: var(--ink-2);
+}
+
+.district__select {
+  position: relative;
+  width: 132px;
+  height: 44px;
+}
+
+.district select {
+  width: 100%;
+  height: 100%;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.district__select::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 17px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--ink-2);
+  border-bottom: 2px solid var(--ink-2);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.btn-primary:focus-visible,
+.speed button:focus-visible,
+.district select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* 进度条的焦点环只画在滑块圆钮上 */
+.progress input:focus-visible { outline: none; }
+
+.progress input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink);
+}
+
+.progress input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink);
+}
+
+/* ---- 两张图 ---- */
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--col-gap);
+  min-height: 0;
+}
+
+.panel {
+  display: grid;
+  grid-template-rows: 22px 1fr;
+  row-gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.panel figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  height: 22px;
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: 600;
+}
+
+.panel figcaption span {
+  font-size: var(--fs-aux);
+  line-height: var(--lh-aux);
+  color: var(--ink-2);
+}
+
+.chart {
+  position: relative;
+  min-height: 0;
+}
+
+.chart__svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart__svg text { font-family: inherit; }
+
+.ytick,
+.xtick,
+.row__rank {
+  font-size: var(--fs-aux);
+  fill: var(--ink-2);
+}
+
+.ytick,
+.row__rank,
+.row__name,
+.row__value { dominant-baseline: central; }
+
+.row__name,
+.row__value {
+  font-size: var(--fs-body);
+  fill: var(--ink);
+}
+
+.row__value { font-variant-numeric: tabular-nums; }
+
+.watermark {
+  font-size: 72px;
+  font-weight: 700;
+  fill: var(--bleed);
+}
+
+.row__lane { fill: var(--lane); }
+.row__bar { fill: var(--ink); }
+
+.row__badge {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1px;
+}
+
+.axis-base,
+.axis-x {
+  stroke: var(--rule);
+  stroke-width: 1px;
+}
+
+.gridline {
+  stroke: var(--grid);
+  stroke-width: 1px;
+}
+
+.line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.area { fill: var(--area); }
+
+.cursor {
+  stroke: var(--accent);
+  stroke-width: 1px;
+  pointer-events: none;
+}
+
+.pt__dot {
+  fill: var(--ink);
+  stroke: var(--card);
+  stroke-width: 2px;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pt.is-current .pt__dot { fill: var(--accent); }
+
+.pt__hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.reveal {
+  transform-box: fill-box;
+  transform-origin: 0 0;
+}
+
+.row.is-selected .row__bar,
+.row.is-selected .row__badge {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.row.is-selected .row__rank { fill: var(--card); }
+
+.row.is-selected .row__name,
+.row.is-selected .row__value { font-weight: 700; }
+
+.row.is-ghost .row__bar { fill: var(--ghost); }
+
+.row.is-ghost .row__name,
+.row.is-ghost .row__value { fill: var(--ink-2); }
+
+.line-layer.is-selected .line { stroke: var(--accent); }
+.line-layer.is-selected .area { fill: var(--accent-area); }
+.line-layer.is-selected .pt__dot { fill: var(--accent); }
+
+/* ---- 悬停提示框：纸签样式 ---- */
+.tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  min-width: 132px;
+  padding: 8px 12px 9px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--tip-shadow);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tip.is-on {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tip::after {
+  content: "";
+  position: absolute;
+  left: var(--notch, 50%);
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: var(--card);
+  border: 1px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.tip.is-above::after {
+  bottom: -5px;
+  border-top: 0;
+  border-left: 0;
+}
+
+.tip.is-below::after {
+  top: -5px;
+  border-bottom: 0;
+  border-right: 0;
+}
+
+.tip__head,
+.tip__sub {
+  font-size: var(--fs-aux);
+  line-height: var(--lh-aux);
+  color: var(--ink-2);
+}
+
+.tip__main {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tip__unit {
+  margin-left: 4px;
+  font-size: var(--fs-aux);
+  line-height: var(--lh-aux);
+  font-weight: 400;
+  color: var(--ink-2);
+}
